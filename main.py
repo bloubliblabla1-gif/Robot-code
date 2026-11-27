@@ -1,19 +1,20 @@
 #region VEXcode Generated Robot Configuration
 from vex import *
+import urandom
 import math
 
 brain=Brain()
 
 # Robot configuration code
-left_side_motor_a = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
-left_side_motor_b = Motor(Ports.PORT2, GearSetting.RATIO_18_1, True)
+left_side_motor_a = Motor(Ports.PORT9, GearSetting.RATIO_18_1, False)
+left_side_motor_b = Motor(Ports.PORT10, GearSetting.RATIO_18_1, True)
 left_side = MotorGroup(left_side_motor_a, left_side_motor_b)
-right_side_motor_a = Motor(Ports.PORT3, GearSetting.RATIO_18_1, False)
-right_side_motor_b = Motor(Ports.PORT4, GearSetting.RATIO_18_1, True)
+right_side_motor_a = Motor(Ports.PORT19, GearSetting.RATIO_18_1, False)
+right_side_motor_b = Motor(Ports.PORT20, GearSetting.RATIO_18_1, True)
 right_side = MotorGroup(right_side_motor_a, right_side_motor_b)
-pulleys_motor_a = Motor(Ports.PORT5, GearSetting.RATIO_18_1, False)
-pulleys_motor_b = Motor(Ports.PORT6, GearSetting.RATIO_18_1, False)
-pulleys = MotorGroup(pulleys_motor_a, pulleys_motor_b)
+lift_motor_a = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
+lift_motor_b = Motor(Ports.PORT2, GearSetting.RATIO_18_1, False)
+lift = MotorGroup(lift_motor_a, lift_motor_b)
 controller_1 = Controller(PRIMARY)
 rotation_7 = Rotation(Ports.PORT7, False)
 inertial_8 = Inertial(Ports.PORT8)
@@ -66,11 +67,11 @@ class Drivetrain:
 
     def pulley(self):
         if self.R2:
-            pulleys.spin(FORWARD)
+            lift.spin(FORWARD)
         elif self.R1:
-            pulleys.spin(REVERSE)
+            lift.spin(REVERSE)
         else:
-            pulleys.stop()
+            lift.stop()
 
     def get_controls(self):
         self.right_up = controller_1.axis2.position()
@@ -96,7 +97,7 @@ class Drivetrain:
         if self.crawl == False:
             set_drive_power(self.left_up, self.right_up)
         else:
-            set_drive_power(self.left_up / 2, self.right_up / 2)
+            set_drive_power(self.left_up / 4, self.right_up / 4)
 
 
 class Odometry:
