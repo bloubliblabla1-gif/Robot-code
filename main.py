@@ -94,10 +94,13 @@ class Drivetrain:
         claw_solenoid.set(not self.claw_toggled)
 
     def tank_to_movement(self):
+        turn_difference = abs(self.left_up - self.right_up) / 4
+        smoothed_left = self.left_up - turn_difference if self.left_up > self.right_up else self.left_up + turn_difference
+        smoothed_right = self.right_up + turn_difference if self.left_up > self.right_up else self.right_up - turn_difference
         if self.crawl == False:
-            set_drive_power(self.left_up, self.right_up)
+            set_drive_power(smoothed_left, smoothed_right)
         else:
-            set_drive_power(self.left_up / 4, self.right_up / 4)
+            set_drive_power(smoothed_left / 4, smoothed_right / 4)
 
 
 class Odometry:
