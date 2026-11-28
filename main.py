@@ -1,18 +1,21 @@
 #region VEXcode Generated Robot Configuration
 from vex import *
-import urandom
 import math
 
 brain=Brain()
 
 # Robot configuration code
-left_side_motor_a = Motor(Ports.PORT19, GearSetting.RATIO_18_1, False)
-left_side_motor_b = Motor(Ports.PORT20, GearSetting.RATIO_18_1, True)
+
+
+
+
+left_side_motor_a = Motor(Ports.PORT11, GearSetting.RATIO_18_1, False)
+left_side_motor_b = Motor(Ports.PORT13, GearSetting.RATIO_18_1, True)
 left_side = MotorGroup(left_side_motor_a, left_side_motor_b)
-right_side_motor_a = Motor(Ports.PORT11, GearSetting.RATIO_18_1, False)
-right_side_motor_b = Motor(Ports.PORT13, GearSetting.RATIO_18_1, True)
+right_side_motor_a = Motor(Ports.PORT19, GearSetting.RATIO_18_1, True)
+right_side_motor_b = Motor(Ports.PORT20, GearSetting.RATIO_18_1, False)
 right_side = MotorGroup(right_side_motor_a, right_side_motor_b)
-lift_motor_a = Motor(Ports.PORT5, GearSetting.RATIO_18_1, True)
+lift_motor_a = Motor(Ports.PORT5, GearSetting.RATIO_18_1, False)
 lift_motor_b = Motor(Ports.PORT6, GearSetting.RATIO_18_1, False)
 lift = MotorGroup(lift_motor_a, lift_motor_b)
 controller_1 = Controller(PRIMARY)
@@ -26,18 +29,18 @@ wait(30, MSEC)
 
 
 wait(200, MSEC)
-print("\033[2J")
 
 #endregion VEXcode Generated Robot Configuration
 
-DRIVE_WHEEL_DIAMETER_IN = 4.0
+DRIVE_WHEEL_DIAMETER_IN = 1.0
 ODOMETRY_INCHES_PER_DEGREE = math.pi * DRIVE_WHEEL_DIAMETER_IN / 360.0
 
+# "reverse": True means drive to that point backwards (no turning around).
 list_of_steps = [
-    {"x": -10, "y": 0, "rotation_margin": 4, "distance_margin": 1, "end_rotation": 90},
-    {"x": 0, "y": 0, "rotation_margin": 4, "distance_margin": 1, "end_rotation": 90},
-    {"x": -10, "y": 0, "rotation_margin": 4, "distance_margin": 1, "end_rotation": 90},
-    {"x": 100, "y": 0, "rotation_margin": 4, "distance_margin": 1, "end_rotation": 90},
+    {"x": 10, "y": 0, "rotation_margin": 4, "distance_margin": 1, "end_rotation": 180},
+    {"x": 0, "y": 0, "rotation_margin": 4, "distance_margin": 1, "end_rotation": 180, "reverse": True},
+    {"x": 10, "y": 0, "rotation_margin": 4, "distance_margin": 1, "end_rotation": 180},
+    {"x": 0, "y": 0, "rotation_margin": 4, "distance_margin": 1, "end_rotation": 180, "reverse": True},
 ]
 
 
@@ -74,8 +77,8 @@ class Drivetrain:
             lift.stop()
 
     def get_controls(self):
-        self.right_up = controller_1.axis2.position()
-        self.left_up = controller_1.axis3.position()
+        self.right_up = controller_1.axis3.position()
+        self.left_up = controller_1.axis2.position()
         self.R2 = controller_1.buttonR2.pressing()
         self.R1 = controller_1.buttonR1.pressing()
 
@@ -87,7 +90,8 @@ class Drivetrain:
         b_is_pressed = controller_1.buttonB.pressing()
         if b_is_pressed and not self.b_was_pressed:
             self.crawl = not self.crawl
-            controller_1.rumble("_")
+            controller_1.rumble("___")
+            controller_1.screen.print("crawl toggled: ", self.crawl)
         self.b_was_pressed = b_is_pressed
 
     def claw(self):
@@ -168,40 +172,52 @@ class Autonomous:
         self.distance_pid = PID(0.8, 0.0, 0.0, 8, 50)
 
     def start(self):
-        inertial_8.set_heading(0)
-        self.odometry.reset()
-        self.current_step = 0
-        self.heading_pid.reset()
-        self.distance_pid.reset()
-
-    def update(self):
-        self.odometry.update()
-        if self.current_step >= len(list_of_steps):
-            set_drive_power(0, 0)
-            return
-
-        step = list_of_steps[self.current_step]
-        delta_x = step["x"] - self.odometry.x
-        delta_y = step["y"] - self.odometry.y
-        distance = math.sqrt(delta_x * delta_x + delta_y * delta_y)
-        if distance <= step["distance_margin"]:
-            self.current_step += 1
+        try:
+            inertial_8.set_heading(0)
+            self.odometry.reset()
+            self.current_step = 0
             self.heading_pid.reset()
             self.distance_pid.reset()
-            set_drive_power(0, 0)
-            return
+        except:
+            pass
 
-        target_heading = math.degrees(math.atan2(delta_y, delta_x)) % 360
-        heading_error = self.odometry.angle_error(target_heading, self.odometry.heading)
-        turn = 0
-        if abs(heading_error) > step["rotation_margin"]:
-            turn = self.heading_pid.update(heading_error)
-        if abs(heading_error) > 30:
-            set_drive_power(turn, -turn)
-        else:
-            forward = self.distance_pid.update(distance)
-            set_drive_power(forward + turn, forward - turn)
+    def update(self):
+        try:
+            self.odometry.update()
+            if self.current_step >= len(list_of_steps):
+                set_drive_power(0, 0)
+                return
 
+            step = list_of_steps[self.current_step]
+            delta_x = step["x"] - self.odometry.x
+            delta_y = step["y"] - self.odometry.y
+            distance = math.sqrt(delta_x * delta_x + delta_y * delta_y)
+            if distance <= step["distance_margin"]:
+                self.current_step += 1
+                self.heading_pid.reset()
+                self.distance_pid.reset()
+                set_drive_power(0, 0)
+                return
+
+            target_heading = math.degrees(math.atan2(delta_y, delta_x)) % 360
+            # Reverse steps: keep the front pointing the same way and
+            # back up to the point instead of turning around.
+            reverse = step.get("reverse", False)
+            if reverse:
+                target_heading = (target_heading + 180) % 360
+            heading_error = self.odometry.angle_error(target_heading, self.odometry.heading)
+            turn = 0
+            if abs(heading_error) > step["rotation_margin"]:
+                turn = self.heading_pid.update(heading_error)
+            if abs(heading_error) > 30:
+                set_drive_power(turn, -turn)
+            else:
+                forward = self.distance_pid.update(distance)
+                if reverse:
+                    forward = -forward
+                set_drive_power(forward + turn, forward - turn)
+        except:
+            pass
 
 def calibrate_inertial():
     inertial_8.calibrate()
@@ -217,9 +233,29 @@ main_a = Autonomous()
 
 def autonomous():
     main_a.start()
+    timer = 0
+    while True:
+        timer += 1
+        if timer <= 10:
+            set_drive_power(100,100)
+        elif timer <= 40:
+            set_drive_power(-100,-100)
+        elif timer <= 60:
+            set_drive_power(100,100)
+        elif timer <= 90:
+            set_drive_power(-100,-100)
+        elif timer <= 110:
+            set_drive_power(100,100)
+        else:
+            right_side.stop()
+            left_side.stop()
+        wait(20, MSEC)
+
+    '''
     while True:
         main_a.update()
         wait(20, MSEC)
+    '''
 
 
 def user_control():
